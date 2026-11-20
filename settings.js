@@ -7,7 +7,7 @@
 
     const SETTINGS_KEY = "louanSettings";
     const THEMES = ["dark", "light", "warm", "cool"];
-    const DEFAULTS = { theme: "dark", volume: 100, autoFlip: false, autoDisc: false };
+    const DEFAULTS = { theme: "dark", volume: 100, autoFlip: false, autoDisc: false, repeatDisc: false };
 
     // ---------- Lectura / escritura en localStorage ----------
 
@@ -16,7 +16,8 @@
             theme: DEFAULTS.theme,
             volume: DEFAULTS.volume,
             autoFlip: DEFAULTS.autoFlip,
-            autoDisc: DEFAULTS.autoDisc
+            autoDisc: DEFAULTS.autoDisc,
+            repeatDisc: DEFAULTS.repeatDisc
         };
 
         try {
@@ -33,6 +34,9 @@
             }
             if (raw && typeof raw.autoDisc === "boolean") {
                 result.autoDisc = raw.autoDisc;
+            }
+            if (raw && typeof raw.repeatDisc === "boolean") {
+                result.repeatDisc = raw.repeatDisc;
             }
         } catch (e) {
             // Si el dato está dañado se usan los valores por defecto
@@ -62,6 +66,7 @@
     const deleteAllBtn = document.getElementById("deleteAll");
     const autoFlipBtn = document.getElementById("autoFlip");
     const autoDiscBtn = document.getElementById("autoDisc");
+    const repeatDiscBtn = document.getElementById("repeatDisc");
 
     // ---------- Avisos ----------
 
@@ -111,9 +116,17 @@
         } catch (e) {}
     }
 
+    // Color de la barra del navegador (o de la ventana de la app instalada) igual al fondo del tema
+    function syncThemeColor() {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        const background = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+        if (meta && background) meta.setAttribute("content", background);
+    }
+
     function applyTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
         syncSystemBars(theme);
+        syncThemeColor();
     }
 
     function renderThemeUI() {
@@ -168,10 +181,12 @@
     // ---------- Cambio automático de cara y de disco ----------
     // Auto Flip Side: al terminar una cara pasa a la otra del mismo disco (A -> B, C -> D).
     // Auto Change Disc (solo LPx2): al terminar la cara B pasa al disco B (cara C).
+    // Repeat Disc: cuando el disco termina y no hay otra cara a la que pasar, vuelve a empezar
+    // desde el principio (cara A, primera canción).
     // recordplayer.js lee window.playbackOptions cada vez que termina una cara.
 
     function syncPlaybackOptions() {
-        window.playbackOptions = { autoFlip: settings.autoFlip, autoDisc: settings.autoDisc };
+        window.playbackOptions = { autoFlip: settings.autoFlip, autoDisc: settings.autoDisc, repeatDisc: settings.repeatDisc };
     }
 
     function renderToggle(button, label, on) {
@@ -183,6 +198,7 @@
     function renderPlaybackToggles() {
         renderToggle(autoFlipBtn, "Auto Flip Side", settings.autoFlip);
         renderToggle(autoDiscBtn, "Auto Change Disc (LPx2)", settings.autoDisc);
+        renderToggle(repeatDiscBtn, "Repeat Disc", settings.repeatDisc);
     }
 
     autoFlipBtn.addEventListener("click", function () {
@@ -194,6 +210,13 @@
 
     autoDiscBtn.addEventListener("click", function () {
         settings.autoDisc = !settings.autoDisc;
+        syncPlaybackOptions();
+        renderPlaybackToggles();
+        storeSettings();
+    });
+
+    repeatDiscBtn.addEventListener("click", function () {
+        settings.repeatDisc = !settings.repeatDisc;
         syncPlaybackOptions();
         renderPlaybackToggles();
         storeSettings();

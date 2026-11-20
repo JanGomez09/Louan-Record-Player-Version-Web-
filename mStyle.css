@@ -320,7 +320,7 @@ body {
     position: absolute;
     bottom: 30px;
     right: 40px;
-    display: flex;
+    display: grid;
     gap: 20px;
 }
 
@@ -1419,5 +1419,12 @@ html body .swal2-html-container {
 /* ---------- Canción en curso (tracklist del panel "Currently Playing") ---------- */
 .now-playing {
     font-weight: bold;
-   text-decoration: underline;
+}
+
+
+/* ---------- Instalar la app (solo se muestra si el navegador lo permite) ---------- */
+#installBox:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }

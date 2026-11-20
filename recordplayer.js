@@ -745,6 +745,27 @@ function nextSideAfterEnd() {
     return next;
 }
 
+// "Repeat Disc" (Configuración): cuando el disco termina y no hay otra cara a la que pasar,
+// vuelve a empezar desde el principio: cara A, primera canción. Devuelve true si lo hizo.
+let lastRepeatAt = 0;
+
+function restartDisc() {
+    const options = window.playbackOptions || {};
+    if (!options.repeatDisc || !currentRecord) return false;
+
+    const files = currentRecord.sideA;
+    if (!files || files.length === 0) return false;
+
+    // Protección: si el disco "termina" en menos de medio segundo (por ejemplo, un archivo
+    // dañado) no se repite, para no entrar en un bucle infinito.
+    const now = Date.now();
+    if (now - lastRepeatAt < 500) return false;
+    lastRepeatAt = now;
+
+    playSide("A");
+    return true;
+}
+
 // Cuando termina una canción: pasa a la siguiente de la cara y, al acabar la cara, aplica el cambio automático
 function onTrackEnded(audioList) {
     if (!currentRecord) return;
@@ -765,6 +786,8 @@ function onTrackEnded(audioList) {
 
     if (next) {
         playSide(next);
+    } else if (restartDisc()) {
+        // "Repeat Disc": no hay otra cara a la que pasar, así que el disco vuelve a empezar
     } else {
         showPausedState();        // fin de la cara: el brazo se levanta
         updateNowPlaying(false);  // ya no hay ninguna canción en curso
